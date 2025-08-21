@@ -95,7 +95,10 @@ export default function Home() {
                 )}
 
                 {analysis.opportunities && (
-                  <HeatMapVisualization opportunities={analysis.opportunities} />
+                  <HeatMapVisualization 
+                    opportunities={analysis.opportunities} 
+                    evidence={analysis.evidence}
+                  />
                 )}
 
                 {analysis.summary?.topOpportunities && (

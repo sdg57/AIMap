@@ -1,10 +1,11 @@
-import type { Opportunity } from "@/types/analysis";
+import type { Opportunity, EvidenceSource } from "@/types/analysis";
 
 interface HeatMapVisualizationProps {
   opportunities: Opportunity[];
+  evidence?: EvidenceSource[];
 }
 
-export function HeatMapVisualization({ opportunities }: HeatMapVisualizationProps) {
+export function HeatMapVisualization({ opportunities, evidence = [] }: HeatMapVisualizationProps) {
   const getOpportunitiesByCategory = (category: 'CX' | 'EE' | 'OA') => {
     return opportunities.filter(opp => opp.category === category);
   };
@@ -64,15 +65,28 @@ export function HeatMapVisualization({ opportunities }: HeatMapVisualizationProp
         
         {/* Tooltip */}
         <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 hidden group-hover:block z-20">
-          <div className="bg-slate-900 text-white text-xs rounded-lg p-3 max-w-xs shadow-lg">
+          <div className="bg-slate-900 text-white text-xs rounded-lg p-3 max-w-sm shadow-lg">
             <div className="font-medium mb-1">{opportunity.title}</div>
             <div className="text-slate-300 mb-2">{opportunity.explanation}</div>
-            <div className="grid grid-cols-2 gap-1 text-xs border-t border-slate-700 pt-2">
+            <div className="grid grid-cols-2 gap-1 text-xs border-t border-slate-700 pt-2 mb-2">
               <div>Impact: {opportunity.impact}/5</div>
               <div>Effort: {opportunity.effort}/5</div>
               <div>Readiness: {opportunity.readiness}/5</div>
               <div>Fit: {opportunity.fit}/5</div>
             </div>
+            {evidence.length > 0 && (
+              <div className="border-t border-slate-700 pt-2">
+                <div className="font-medium mb-1 text-slate-200">Supporting Evidence:</div>
+                <div className="space-y-1 max-h-24 overflow-y-auto">
+                  {evidence.slice(0, 3).map((item, index) => (
+                    <div key={index} className="text-slate-400">
+                      <div className="font-medium text-slate-300">{item.title}</div>
+                      <div className="text-xs">{item.relevance}</div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         </div>
       </div>
