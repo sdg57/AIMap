@@ -1,0 +1,61 @@
+The simple flow (end‑to‑end)
+You type a company name and press Generate Heat Map.
+The app looks up 10–20 public pages about that company (official site, investor pages, press/news, job posts). It saves page titles, short quotes, and dates.
+The app uses the notes to create a company profile (what they sell, where they operate, hints about their tech and priorities).
+The app matches the profile to a small, fixed library of AI opportunities (provided below) and selects the most relevant ones.
+For each selected opportunity, the app calculates:
+Impact (how much it could help)
+Effort (how hard it is to try)
+Readiness (does the company seem ready?)
+Fit (does it match what the company says it cares about?)
+It shows a heat map and quick explanations in plain English, with the links it used.
+The “opportunity library” (copy into the app)
+Keep this list small and clear. Each item has a title and a one‑line description.
+Customer Experience (CX)
+Semantic Product Search — Help customers find items with natural language and misspellings.
+AI Product Descriptions — Generate and standardize PDP copy from specs and images.
+Personalized Recommendations — Show next‑best items and bundles.
+Care Copilot — Help support agents summarize chats and suggest answers.
+Returns Triage — Detect reason patterns and suggest exchanges over refunds.
+Employee Empowerment (EE)
+Store Associate Copilot — Quick answers to SOPs, inventory, and customer questions.
+Micro‑Learning from SOPs — Short refresher tips for safety, service, and compliance.
+AP/Invoice Automation — Extract data from invoices and route approvals.
+Operational Agility (OA)
+Demand Forecast Refresh — Improve forecasts by adding promo/seasonality signals.
+Allocation & Replenishment — Better send inventory to stores/FCs.
+Markdown Optimization — Time price drops to clear stock with less margin loss.
+Pick/Pack Optimization — Speed up fulfillment and reduce errors.
+You can add more later, but start with 12–14 so the heat map is easy to read.
+The scoring knobs (simple, 1–5 scale)
+For each opportunity, the app will assign 1–5 for:
+Impact: Will this likely improve sales, cost, or customer happiness?
+Effort: How much work to pilot? (Data, people, approvals.) Lower is easier.
+Readiness: Do public signs suggest they have data/process to try this?
+Fit: Does it align with what leadership says in public?
+Color rule on the heat map:
+Green = strong bet (top right)
+Amber = consider (middle)
+Red = save for later (bottom left)
+The prompts you will paste (no edits needed)
+Use the same company name for all steps.
+1) Web Research Prompt — “Collector”
+Instruction:
+Search the public web for {Company Name}. Find 10–20 pages from official sites, investor relations, earnings call transcripts, recent news/press releases, product pages, and job posts. For each page, extract: title, URL, publish date (or best guess), and two short quotes that reveal priorities, products, channels, data/tech hints, or AI mentions. Return as short bullet notes. Avoid blogspam.
+Output expectation:
+10–20 bullets with: Title — URL — Date — Quote A — Quote B
+2) Company Profile Prompt — “Summarizer”
+Instruction:
+Using the Collector notes, write a brief profile of {Company Name}. Include: what they sell, where they operate, main channels (stores, e‑com, marketplaces), loyalty programs, fulfillment options (BOPIS, curbside), any tech stack hints (POS, OMS, CDP, cloud), and stated priorities (growth, efficiency, customer experience). Keep it under 180 words. Add a list of 5–8 keywords that describe the company.
+3) Opportunity Matching Prompt — “Matcher”
+Instruction:
+Using the profile and the fixed opportunity library, pick the 8–12 most relevant opportunities. For each, write 2–3 plain‑English sentences on why it fits this company now. Mention which profile facts support the choice. Keep each explanation under 60 words.
+4) Scoring Prompt — “Scorer”
+Instruction:
+For each selected opportunity, assign 1–5 scores for Impact, Effort, Readiness, and Fit. Be conservative. If evidence is weak or old, lower Readiness or Fit. Return a table with columns: Opportunity, Category, Impact, Effort, Readiness, Fit, Rationale (one sentence).
+5) Evidence Prompt — “Citations”
+Instruction:
+From the Collector notes, select 5–10 of the most relevant and recent sources that directly support the chosen opportunities. Return a numbered list with Title — URL — Date — 1‑line why this source matters.
+6) Synthesis Prompt — “Presenter”
+Instruction:
+Produce a final, audience‑friendly summary for executives. Sections: (1) One‑paragraph company summary. (2) Top 3 opportunities and why. (3) The full table with scores. (4) A plain‑English note on how to run a 6–8 week pilot for the top opportunity (people, data, success metric). Keep it tight.
