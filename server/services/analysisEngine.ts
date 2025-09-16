@@ -9,19 +9,39 @@ export class AnalysisEngine {
       // Update status to processing
       await storage.updateAnalysis(analysisId, { status: 'processing' });
 
-      // Step 1: Web Research (Collector)
-      console.log(`Starting web research for ${companyName}`);
-      const scrapedPages = await webScraperService.searchCompanyPages(companyName);
-      const webData = scrapedPages.map(page => 
+      // Step 1: Enhanced Company Research (including SEC 10-K filings)
+      console.log(`Starting comprehensive company research for ${companyName}`);
+      const enhancedCompanyData = await webScraperService.searchEnhancedCompanyData(companyName);
+      
+      // Combine web data and SEC filing data
+      let webData = enhancedCompanyData.webPages.map(page => 
         `${page.title} — ${page.url} — ${page.publishDate || 'N/A'} — ${page.content.substring(0, 500)}`
       ).join('\n\n');
+
+      // Store SEC filing data separately for explicit passing to OpenAI
+      const secInsights = enhancedCompanyData.secFiling || null;
+      console.log('SEC insights available for analysis:', !!secInsights);
+      
+      // Also add SEC data to web data for collector (backwards compatibility)
+      if (secInsights) {
+        const secData = `
+SEC 10-K FILING ANALYSIS:
+Business Strategy: ${secInsights.strategy}
+Technology Investments: ${secInsights.technologyInvestments}
+Board Priorities: ${secInsights.boardPriorities}
+Risk Factors: ${secInsights.riskFactors}
+Competitive Strengths: ${secInsights.competitiveStrengths}
+Business Description: ${secInsights.businessDescription}
+        `.trim();
+        webData = `${webData}\n\n${secData}`;
+      }
 
       const collectorData = await openaiService.runCollector(companyName, webData);
       await storage.updateAnalysis(analysisId, { collectorData });
 
       // Step 2: Company Profile (Summarizer)
-      console.log(`Creating company profile for ${companyName}`);
-      const companyProfile = await openaiService.runSummarizer(companyName, collectorData);
+      console.log(`Creating company profile for ${companyName} with SEC insights:`, !!secInsights);
+      const companyProfile = await openaiService.runSummarizer(companyName, collectorData, secInsights);
       await storage.updateAnalysis(analysisId, { companyProfile });
 
       // Step 3: Opportunity Matching (Matcher)

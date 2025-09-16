@@ -9,15 +9,36 @@ export class PlaybookEngine {
       // Update status to processing
       await storage.updatePlaybook(playbookId, { status: 'processing' });
 
-      // Step 1: Company Research (reuse existing collector/summarizer)
-      console.log(`Starting company research for ${companyName}`);
-      const scrapedPages = await webScraperService.searchCompanyPages(companyName);
-      const webData = scrapedPages.map(page => 
+      // Step 1: Enhanced Company Research (including SEC 10-K filings)
+      console.log(`Starting comprehensive company research for ${companyName}`);
+      const enhancedCompanyData = await webScraperService.searchEnhancedCompanyData(companyName);
+      
+      // Combine web data and SEC filing data
+      let webData = enhancedCompanyData.webPages.map(page => 
         `${page.title} — ${page.url} — ${page.publishDate || 'N/A'} — ${page.content.substring(0, 500)}`
       ).join('\n\n');
 
+      // Store SEC filing data separately for explicit passing to OpenAI
+      const secInsights = enhancedCompanyData.secFiling || null;
+      console.log('SEC insights available:', !!secInsights);
+      
+      // Also add SEC data to web data for collector (backwards compatibility)
+      if (secInsights) {
+        const secData = `
+SEC 10-K FILING ANALYSIS:
+Business Strategy: ${secInsights.strategy}
+Technology Investments: ${secInsights.technologyInvestments}
+Board Priorities: ${secInsights.boardPriorities}
+Risk Factors: ${secInsights.riskFactors}
+Competitive Strengths: ${secInsights.competitiveStrengths}
+Business Description: ${secInsights.businessDescription}
+        `.trim();
+        webData = `${webData}\n\n${secData}`;
+      }
+
       const collectorData = await openaiService.runCollector(companyName, webData);
-      const companyProfile = await openaiService.runSummarizer(companyName, collectorData);
+      console.log('Passing SEC insights to summarizer:', !!secInsights);
+      const companyProfile = await openaiService.runSummarizer(companyName, collectorData, secInsights);
       
       await storage.updatePlaybook(playbookId, { companyProfile });
 
@@ -31,12 +52,13 @@ export class PlaybookEngine {
       const audienceContext = await openaiService.runAudienceMapper(companyProfile, productProfile, audience);
 
       // Step 4: Playbook Generation
-      console.log(`Generating customer success playbook for ${companyName}`);
+      console.log(`Generating customer success playbook for ${companyName} with SEC insights:`, !!secInsights);
       const playbookContent = await openaiService.runPlaybookGenerator(
         companyProfile, 
         productProfile, 
         audience,
-        audienceContext
+        audienceContext,
+        secInsights
       );
 
       // Step 5: Evidence Collection

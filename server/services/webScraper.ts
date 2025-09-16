@@ -1,5 +1,6 @@
 import axios from 'axios';
 import * as cheerio from 'cheerio';
+import { SECFilingsService, type FilingContent } from './secFilings.js';
 
 export interface ScrapedPage {
   url: string;
@@ -8,8 +9,14 @@ export interface ScrapedPage {
   publishDate?: string;
 }
 
+export interface EnhancedCompanyData {
+  webPages: ScrapedPage[];
+  secFiling: FilingContent | null;
+}
+
 export class WebScraperService {
   private readonly userAgent = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36';
+  private readonly secService = new SECFilingsService();
 
   async searchCompanyPages(companyName: string): Promise<ScrapedPage[]> {
     const searchQueries = [
@@ -173,6 +180,33 @@ export class WebScraperService {
         publishDate: currentDate,
       },
     ];
+  }
+
+  /**
+   * Enhanced company data collection including web pages and SEC 10-K filings
+   */
+  async searchEnhancedCompanyData(companyName: string): Promise<EnhancedCompanyData> {
+    console.log(`Gathering comprehensive company data for ${companyName}`);
+    
+    // Run web scraping and SEC analysis in parallel for better performance
+    const [webPages, secFiling] = await Promise.allSettled([
+      this.searchCompanyPages(companyName),
+      this.secService.analyzeCompany10K(companyName)
+    ]);
+
+    const webPagesResult = webPages.status === 'fulfilled' ? webPages.value : [];
+    const secFilingResult = secFiling.status === 'fulfilled' ? secFiling.value : null;
+
+    if (secFilingResult) {
+      console.log(`Successfully retrieved 10-K filing data for ${companyName}`);
+    } else {
+      console.log(`Could not retrieve 10-K filing for ${companyName}, using web data only`);
+    }
+
+    return {
+      webPages: webPagesResult,
+      secFiling: secFilingResult
+    };
   }
 }
 

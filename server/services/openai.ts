@@ -88,22 +88,36 @@ ${webData}`;
     return result.results || [];
   }
 
-  async runSummarizer(companyName: string, collectorData: CollectorResult[]): Promise<CompanyProfileResult> {
+  async runSummarizer(companyName: string, collectorData: CollectorResult[], secInsights?: any): Promise<CompanyProfileResult> {
     const collectorNotes = collectorData.map(item => 
       `${item.title} — ${item.url} — ${item.date} — "${item.quoteA}" — "${item.quoteB}"`
     ).join('\n');
 
-    const prompt = `Using the Collector notes, write a brief profile of ${companyName}. Include: what they sell, where they operate, main channels (stores, e-com, marketplaces), loyalty programs, fulfillment options (BOPIS, curbside), any tech stack hints (POS, OMS, CDP, cloud), and stated priorities (growth, efficiency, customer experience). Keep it under 180 words. Add a list of 5-8 keywords that describe the company. Return as JSON: {"description": "", "keywords": []}
+    // Build SEC insights section if available
+    let secSection = '';
+    if (secInsights) {
+      secSection = `
+
+AUTHORITATIVE SEC 10-K FILING DATA (PRIORITIZE THIS OFFICIAL INFORMATION):
+• Business Strategy: ${secInsights.strategy || 'N/A'}
+• Technology Investments: ${secInsights.technologyInvestments || 'N/A'}
+• Board Priorities: ${secInsights.boardPriorities || 'N/A'}
+• Risk Factors: ${secInsights.riskFactors || 'N/A'}
+• Competitive Strengths: ${secInsights.competitiveStrengths || 'N/A'}
+• Business Description: ${secInsights.businessDescription || 'N/A'}`;
+    }
+
+    const prompt = `Using the Collector notes${secInsights ? ' and authoritative SEC 10-K filing data' : ''}, write a brief profile of ${companyName}. Include: what they sell, where they operate, main channels (stores, e-com, marketplaces), loyalty programs, fulfillment options (BOPIS, curbside), any tech stack hints (POS, OMS, CDP, cloud), and stated priorities (growth, efficiency, customer experience). ${secInsights ? 'PRIORITIZE information from the SEC 10-K filing as it represents official company strategy and board-level priorities.' : ''} Keep it under 180 words. Add a list of 5-8 keywords that describe the company. Return as JSON: {"description": "", "keywords": []}
 
 Collector notes:
-${collectorNotes}`;
+${collectorNotes}${secSection}`;
 
     const response = await openai.chat.completions.create({
       model: "gpt-4o",
       messages: [
         {
           role: "system",
-          content: "You are a business analyst creating company profiles. Return only valid JSON."
+          content: "You are a business analyst creating company profiles. When SEC 10-K data is available, prioritize that authoritative information over web sources. Return only valid JSON."
         },
         {
           role: "user",
@@ -443,18 +457,40 @@ ${scoresTable}`;
     return JSON.parse(response.choices[0].message.content || "{}");
   }
 
-  async runPlaybookGenerator(companyProfile: any, productProfile: any, audience: string, audienceContext: any): Promise<any> {
+  async runPlaybookGenerator(companyProfile: any, productProfile: any, audience: string, audienceContext: any, secInsights?: any): Promise<any> {
+    // Build explicit SEC insights section if available
+    let secGuidance = '';
+    if (secInsights) {
+      secGuidance = `
+
+AUTHORITATIVE SEC 10-K FILING DATA (CRITICAL - USE THIS TO GUIDE ALL RECOMMENDATIONS):
+• Strategic Priorities: ${secInsights.strategy}
+• Technology Investment Focus: ${secInsights.technologyInvestments}
+• Board-Level Priorities: ${secInsights.boardPriorities}
+• Business Risk Factors: ${secInsights.riskFactors}
+• Competitive Advantages: ${secInsights.competitiveStrengths}
+• Core Business Description: ${secInsights.businessDescription}
+
+MANDATORY REQUIREMENTS WHEN SEC DATA IS AVAILABLE:
+1. Align ALL action items with the stated strategic priorities and board objectives above
+2. Reference specific technology investment patterns from the SEC filing
+3. Address identified risk factors that the SaaS product could mitigate
+4. Leverage the competitive advantages mentioned to accelerate adoption
+5. Tailor success metrics to align with board-level KPIs and business priorities
+6. Reference actual strategic initiatives from the SEC filing in implementation planning`;
+    }
+
     const prompt = `Create a comprehensive customer success adoption playbook for implementing "${productProfile.name || 'the SaaS product'}" at this company, specifically tailored for the ${audience} team.
 
     Context:
     - Company: ${JSON.stringify(companyProfile)}
     - Product: ${JSON.stringify(productProfile)}
     - Audience: ${audience}
-    - Audience Analysis: ${JSON.stringify(audienceContext)}
+    - Audience Analysis: ${JSON.stringify(audienceContext)}${secGuidance}
 
     Generate a detailed playbook in JSON format:
     {
-      "summary": "Executive summary of the adoption strategy (2-3 paragraphs)",
+      "summary": "Executive summary of the adoption strategy (2-3 paragraphs)${secInsights ? '. MUST reference specific SEC filing insights about their strategy and priorities.' : ''}",
       "actionItems": [
         {
           "id": "action-1",
@@ -502,7 +538,7 @@ ${scoresTable}`;
       messages: [
         {
           role: "system",
-          content: "You are a customer success expert creating detailed implementation playbooks. Be specific and actionable."
+          content: "You are a customer success expert creating detailed implementation playbooks. Be specific and actionable. When SEC 10-K data is provided, treat it as the authoritative source for strategic alignment and explicitly reference specific insights in your recommendations."
         },
         {
           role: "user",
