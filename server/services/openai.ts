@@ -369,6 +369,230 @@ ${scoresTable}`;
 
     return JSON.parse(response.choices[0].message.content || "{}");
   }
+  // Customer Success Playbook Methods
+  async runProductAnalysis(productName: string): Promise<any> {
+    const productSearchData = await this.searchProductInfo(productName);
+    
+    const prompt = `Analyze the SaaS product "${productName}" and provide a comprehensive product profile. Based on available information about this product, extract:
+
+    Product Information:
+    ${productSearchData}
+
+    Please provide a structured analysis in JSON format:
+    {
+      "features": ["list of key product features and capabilities"],
+      "integrations": ["common integrations and platforms it works with"],
+      "personas": ["typical user personas who use this product"],
+      "useCases": ["primary business use cases"],
+      "implementation": "typical implementation complexity and timeline",
+      "dataRequirements": ["what data the product needs to be effective"]
+    }
+
+    Focus on information that would be relevant for customer success and user adoption strategies.`;
+
+    const response = await openai.chat.completions.create({
+      model: "gpt-4o",
+      messages: [
+        {
+          role: "system",
+          content: "You are a SaaS product analyst. Provide detailed, accurate analysis in JSON format."
+        },
+        {
+          role: "user",
+          content: prompt
+        }
+      ],
+      response_format: { type: "json_object" },
+    });
+
+    return JSON.parse(response.choices[0].message.content || "{}");
+  }
+
+  async runAudienceMapper(companyProfile: any, productProfile: any, audience: string): Promise<any> {
+    const prompt = `Given this company profile and SaaS product, analyze the specific needs and challenges for the "${audience}" department/audience.
+
+    Company Profile: ${JSON.stringify(companyProfile)}
+    Product Profile: ${JSON.stringify(productProfile)}
+    Target Audience: ${audience}
+
+    Provide analysis in JSON format:
+    {
+      "primaryChallenges": ["key challenges this audience faces in their role"],
+      "businessObjectives": ["what this audience is measured on/wants to achieve"],
+      "stakeholders": ["other departments/roles they work with"],
+      "painPoints": ["specific pain points the SaaS product could solve"],
+      "successFactors": ["what would make this audience successful with the product"],
+      "resistance": ["potential objections or resistance to adoption"]
+    }`;
+
+    const response = await openai.chat.completions.create({
+      model: "gpt-4o",
+      messages: [
+        {
+          role: "system",
+          content: "You are a business analyst specializing in organizational dynamics and software adoption."
+        },
+        {
+          role: "user",
+          content: prompt
+        }
+      ],
+      response_format: { type: "json_object" },
+    });
+
+    return JSON.parse(response.choices[0].message.content || "{}");
+  }
+
+  async runPlaybookGenerator(companyProfile: any, productProfile: any, audience: string, audienceContext: any): Promise<any> {
+    const prompt = `Create a comprehensive customer success adoption playbook for implementing "${productProfile.name || 'the SaaS product'}" at this company, specifically tailored for the ${audience} team.
+
+    Context:
+    - Company: ${JSON.stringify(companyProfile)}
+    - Product: ${JSON.stringify(productProfile)}
+    - Audience: ${audience}
+    - Audience Analysis: ${JSON.stringify(audienceContext)}
+
+    Generate a detailed playbook in JSON format:
+    {
+      "summary": "Executive summary of the adoption strategy (2-3 paragraphs)",
+      "actionItems": [
+        {
+          "id": "action-1",
+          "title": "Action item title",
+          "description": "Detailed description of what needs to be done",
+          "ownerRole": "Who should own this (CSM, Implementation, Customer, etc.)",
+          "timelineWeeks": 2,
+          "dependencies": ["other action item IDs this depends on"]
+        }
+      ],
+      "trainingPlan": {
+        "roles": ["list of roles that need training"],
+        "modules": [
+          {
+            "title": "Training module name",
+            "objectives": ["learning objectives"],
+            "format": "online|workshop|documentation|hands-on",
+            "duration": "time estimate",
+            "resources": ["materials needed"]
+          }
+        ]
+      },
+      "successMetrics": [
+        {
+          "name": "Metric name",
+          "type": "adoption|engagement|business",
+          "target": "specific target (e.g., '80% of users active monthly')",
+          "measurement": "how to measure this"
+        }
+      ],
+      "phases": [
+        {
+          "name": "Phase name (e.g., Foundation, Expansion, Optimization)",
+          "weeks": 4,
+          "goals": ["key goals for this phase"],
+          "tasks": ["specific tasks to complete"]
+        }
+      ]
+    }
+
+    Make this specific to the ${audience} department and the particular product capabilities. Include 8-12 action items, 4-6 training modules, 6-8 success metrics, and 3-4 implementation phases.`;
+
+    const response = await openai.chat.completions.create({
+      model: "gpt-4o",
+      messages: [
+        {
+          role: "system",
+          content: "You are a customer success expert creating detailed implementation playbooks. Be specific and actionable."
+        },
+        {
+          role: "user",
+          content: prompt
+        }
+      ],
+      response_format: { type: "json_object" },
+    });
+
+    return JSON.parse(response.choices[0].message.content || "{}");
+  }
+
+  async runPlaybookEvidence(companyProfile: any, productProfile: any, playbookContent: any): Promise<string[]> {
+    const prompt = `Generate 6-8 pieces of supporting evidence for this customer success playbook. The evidence should justify the recommendations and provide credibility.
+
+    Company: ${JSON.stringify(companyProfile)}
+    Product: ${JSON.stringify(productProfile)}
+    Playbook: ${JSON.stringify(playbookContent)}
+
+    Generate evidence such as:
+    - Industry statistics about adoption rates
+    - Best practices from similar companies
+    - ROI benchmarks for this type of implementation
+    - Timeline expectations based on product complexity
+    - Success factors from similar use cases
+
+    Return as JSON array of strings: ["evidence statement 1", "evidence statement 2", ...]
+
+    Make each piece of evidence specific, credible, and relevant to this particular scenario.`;
+
+    const response = await openai.chat.completions.create({
+      model: "gpt-4o",
+      messages: [
+        {
+          role: "system",
+          content: "You are a research analyst providing evidence-based support for business recommendations."
+        },
+        {
+          role: "user",
+          content: prompt
+        }
+      ],
+      response_format: { type: "json_object" },
+    });
+
+    const result = JSON.parse(response.choices[0].message.content || "{}");
+    return result.evidence || [];
+  }
+
+  async runPlaybookChat(playbookContext: string, chatHistory: any[], userMessage: string): Promise<string> {
+    const messages = [
+      {
+        role: "system" as const,
+        content: `You are an AI customer success consultant helping refine and customize a SaaS adoption playbook. You have deep expertise in change management, user adoption, and implementation best practices.
+
+        Current playbook context:
+        ${playbookContext}
+
+        Guidelines:
+        - Provide specific, actionable advice
+        - Reference the existing playbook when relevant
+        - Suggest modifications based on user needs
+        - Ask clarifying questions when helpful
+        - Keep responses concise but comprehensive`
+      },
+      ...chatHistory.map((msg: any) => ({
+        role: msg.role,
+        content: msg.content
+      })),
+      {
+        role: "user" as const,
+        content: userMessage
+      }
+    ];
+
+    const response = await openai.chat.completions.create({
+      model: "gpt-4o",
+      messages: messages,
+      max_tokens: 1000,
+      temperature: 0.7
+    });
+
+    return response.choices[0].message.content || "I apologize, but I couldn't generate a response. Please try asking your question again.";
+  }
+
+  private async searchProductInfo(productName: string): Promise<string> {
+    // Simple product research - in a real implementation, this would search the web
+    // For now, return a generic placeholder that the AI can work with
+    return `${productName} is a SaaS product. Analyzing based on product name and common industry patterns.`;
+  }
 }
 
 export const openaiService = new OpenAIService();
