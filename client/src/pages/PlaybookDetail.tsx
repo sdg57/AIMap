@@ -15,6 +15,11 @@ export default function PlaybookDetail() {
   const { data: playbook, isLoading } = useQuery<Playbook>({
     queryKey: ['/api/playbooks', id],
     enabled: !!id,
+    refetchInterval: (query) => {
+      // Poll every 2 seconds if playbook is still processing
+      const data = query.state.data;
+      return data?.status === 'processing' || data?.status === 'pending' ? 2000 : false;
+    },
   });
 
   if (isLoading) {
