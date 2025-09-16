@@ -11,7 +11,7 @@ export default function Home() {
               <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">
                 <i className="fas fa-brain text-white text-sm"></i>
               </div>
-              <h1 className="text-xl font-semibold text-slate-900">Business Intelligence Hub</h1>
+              <h1 className="text-xl font-semibold text-slate-900">AIDoptor</h1>
             </div>
             <div className="text-sm text-slate-500">Strategic Analysis Services</div>
           </div>
