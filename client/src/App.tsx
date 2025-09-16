@@ -6,6 +6,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import Home from "@/pages/Home";
 import AIOpportunities from "@/pages/AIOpportunities";
 import CloudStrategy from "@/pages/CloudStrategy";
+import PlaybookDetail from "@/pages/PlaybookDetail";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -14,6 +15,7 @@ function Router() {
       <Route path="/" component={Home} />
       <Route path="/ai-opportunities" component={AIOpportunities} />
       <Route path="/cloud-strategy" component={CloudStrategy} />
+      <Route path="/playbook/:id" component={PlaybookDetail} />
       <Route component={NotFound} />
     </Switch>
   );
