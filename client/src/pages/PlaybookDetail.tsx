@@ -1,13 +1,16 @@
 import { Link, useParams } from "wouter";
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
+import ChatInterface from "@/components/ChatInterface";
 import type { Playbook, ActionItem, TrainingPlan, SuccessMetric, Phase } from "@shared/schema";
 import { isPhaseArray, isActionItemArray, isTrainingPlan, isSuccessMetricArray } from "@shared/schema";
 
 export default function PlaybookDetail() {
   const { id } = useParams();
+  const [isChatOpen, setIsChatOpen] = useState(false);
   
   const { data: playbook, isLoading } = useQuery<Playbook>({
     queryKey: ['/api/playbooks', id],
@@ -428,7 +431,11 @@ export default function PlaybookDetail() {
                 </div>
               </div>
               
-              <Button className="bg-orange-600 hover:bg-orange-700 text-white" data-testid="button-start-chat">
+              <Button 
+                onClick={() => setIsChatOpen(true)}
+                className="bg-orange-600 hover:bg-orange-700 text-white" 
+                data-testid="button-start-chat"
+              >
                 <i className="fas fa-comments mr-2"></i>
                 Start Conversation
               </Button>
@@ -442,6 +449,18 @@ export default function PlaybookDetail() {
               </p>
             </div>
           </div>
+        )}
+        
+        {/* Chat Interface */}
+        {playbook && isChatOpen && (
+          <ChatInterface
+            playbookId={playbook.id}
+            companyName={playbook.companyName}
+            productName={playbook.productName}
+            audience={playbook.audience}
+            onClose={() => setIsChatOpen(false)}
+            defaultExpanded={true}
+          />
         )}
       </main>
     </div>
