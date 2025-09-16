@@ -1,7 +1,10 @@
 import { Link, useParams } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
-import type { Playbook } from "@shared/schema";
+import { Badge } from "@/components/ui/badge";
+import { Progress } from "@/components/ui/progress";
+import type { Playbook, ActionItem, TrainingPlan, SuccessMetric, Phase } from "@shared/schema";
+import { isPhaseArray, isActionItemArray, isTrainingPlan, isSuccessMetricArray } from "@shared/schema";
 
 export default function PlaybookDetail() {
   const { id } = useParams();
@@ -173,11 +176,12 @@ export default function PlaybookDetail() {
         )}
 
         {playbook.status === 'completed' && (
-          <div className="space-y-6">
+          <div className="space-y-8">
+            {/* Strategy Overview */}
             <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-8">
-              <h2 className="text-xl font-semibold text-slate-900 mb-4">Strategy Overview</h2>
+              <h2 className="text-2xl font-semibold text-slate-900 mb-4">Strategy Overview</h2>
               {playbook.summary ? (
-                <p className="text-slate-700 leading-relaxed" data-testid="text-summary">
+                <p className="text-slate-700 leading-relaxed text-lg" data-testid="text-summary">
                   {playbook.summary}
                 </p>
               ) : (
@@ -185,59 +189,253 @@ export default function PlaybookDetail() {
               )}
             </div>
 
-            <div className="grid md:grid-cols-2 gap-6">
-              <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
-                <div className="flex items-center gap-3 mb-4">
-                  <div className="w-10 h-10 bg-green-100 rounded-lg flex items-center justify-center">
-                    <i className="fas fa-tasks text-green-600"></i>
-                  </div>
-                  <h3 className="text-lg font-semibold text-slate-900">Action Items</h3>
+            {/* Implementation Phases */}
+            {isPhaseArray(playbook.phases) && playbook.phases.length > 0 && (
+              <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-8">
+                <h2 className="text-2xl font-semibold text-slate-900 mb-6">Implementation Phases</h2>
+                <div className="space-y-6">
+                  {playbook.phases.map((phase, index) => (
+                    <div key={index} className="border border-slate-200 rounded-lg p-6">
+                      <div className="flex items-center justify-between mb-4">
+                        <h3 className="text-xl font-semibold text-slate-900" data-testid={`text-phase-${index}-name`}>
+                          {phase.name}
+                        </h3>
+                        <Badge variant="outline" className="text-slate-600">
+                          {phase.weeks} {phase.weeks === 1 ? 'week' : 'weeks'}
+                        </Badge>
+                      </div>
+                      
+                      <div className="grid md:grid-cols-2 gap-6">
+                        <div>
+                          <h4 className="font-semibold text-slate-800 mb-3 flex items-center gap-2">
+                            <i className="fas fa-bullseye text-blue-600"></i>
+                            Goals
+                          </h4>
+                          <ul className="space-y-2">
+                            {phase.goals.map((goal, goalIndex) => (
+                              <li key={goalIndex} className="flex items-start gap-2 text-slate-700">
+                                <i className="fas fa-check-circle text-green-500 mt-1 text-sm"></i>
+                                {goal}
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                        
+                        <div>
+                          <h4 className="font-semibold text-slate-800 mb-3 flex items-center gap-2">
+                            <i className="fas fa-clipboard-list text-purple-600"></i>
+                            Key Tasks
+                          </h4>
+                          <ul className="space-y-2">
+                            {phase.tasks.map((task, taskIndex) => (
+                              <li key={taskIndex} className="flex items-start gap-2 text-slate-700">
+                                <i className="fas fa-circle text-slate-400 mt-1.5 text-xs"></i>
+                                {task}
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
                 </div>
-                <p className="text-slate-600">
-                  {playbook.actionItems ? "Prioritized implementation steps available" : "Being generated..."}
-                </p>
               </div>
+            )}
 
-              <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
-                <div className="flex items-center gap-3 mb-4">
-                  <div className="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center">
-                    <i className="fas fa-graduation-cap text-blue-600"></i>
-                  </div>
-                  <h3 className="text-lg font-semibold text-slate-900">Training Plan</h3>
+            {/* Action Items */}
+            {isActionItemArray(playbook.actionItems) && playbook.actionItems.length > 0 && (
+              <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-8">
+                <h2 className="text-2xl font-semibold text-slate-900 mb-6">Action Items</h2>
+                <div className="space-y-4">
+                  {playbook.actionItems.map((item, index) => (
+                    <div key={item.id} className="border border-slate-200 rounded-lg p-6 hover:shadow-sm transition-shadow">
+                      <div className="flex items-start justify-between mb-3">
+                        <div className="flex-1">
+                          <h3 className="text-lg font-semibold text-slate-900 mb-2" data-testid={`text-action-${index}-title`}>
+                            {item.title}
+                          </h3>
+                          <p className="text-slate-700 mb-4">{item.description}</p>
+                        </div>
+                      </div>
+                      
+                      <div className="flex flex-wrap items-center gap-4 text-sm">
+                        <div className="flex items-center gap-2">
+                          <i className="fas fa-user text-blue-600"></i>
+                          <span className="text-slate-600">Owner:</span>
+                          <Badge variant="secondary">{item.ownerRole}</Badge>
+                        </div>
+                        
+                        <div className="flex items-center gap-2">
+                          <i className="fas fa-clock text-green-600"></i>
+                          <span className="text-slate-600">Timeline:</span>
+                          <Badge variant="outline">
+                            {item.timelineWeeks} {item.timelineWeeks === 1 ? 'week' : 'weeks'}
+                          </Badge>
+                        </div>
+                        
+                        {item.dependencies && item.dependencies.length > 0 && (
+                          <div className="flex items-center gap-2">
+                            <i className="fas fa-link text-orange-600"></i>
+                            <span className="text-slate-600">Dependencies:</span>
+                            <span className="text-slate-500">{item.dependencies.length} item(s)</span>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  ))}
                 </div>
-                <p className="text-slate-600">
-                  {playbook.trainingPlan ? "Customized learning path ready" : "Being created..."}
-                </p>
               </div>
+            )}
 
-              <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
-                <div className="flex items-center gap-3 mb-4">
-                  <div className="w-10 h-10 bg-purple-100 rounded-lg flex items-center justify-center">
-                    <i className="fas fa-chart-line text-purple-600"></i>
-                  </div>
-                  <h3 className="text-lg font-semibold text-slate-900">Success Metrics</h3>
-                </div>
-                <p className="text-slate-600">
-                  {playbook.successMetrics ? "KPIs and measurement framework defined" : "Being developed..."}
-                </p>
+            {/* Training Plan */}
+            {isTrainingPlan(playbook.trainingPlan) && (
+              <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-8">
+                <h2 className="text-2xl font-semibold text-slate-900 mb-6">Training Plan</h2>
+                {(() => {
+                  const trainingData = playbook.trainingPlan;
+                  return (
+                    <div className="space-y-6">
+                      {trainingData.roles && trainingData.roles.length > 0 && (
+                        <div>
+                          <h3 className="text-lg font-semibold text-slate-800 mb-3 flex items-center gap-2">
+                            <i className="fas fa-users text-blue-600"></i>
+                            Target Roles
+                          </h3>
+                          <div className="flex flex-wrap gap-2">
+                            {trainingData.roles.map((role, index) => (
+                              <Badge key={index} variant="secondary" className="bg-blue-100 text-blue-800">
+                                {role}
+                              </Badge>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                      
+                      {trainingData.modules && trainingData.modules.length > 0 && (
+                        <div>
+                          <h3 className="text-lg font-semibold text-slate-800 mb-4 flex items-center gap-2">
+                            <i className="fas fa-graduation-cap text-green-600"></i>
+                            Training Modules
+                          </h3>
+                          <div className="space-y-4">
+                            {trainingData.modules.map((module, index) => (
+                              <div key={index} className="border border-slate-200 rounded-lg p-6">
+                                <div className="flex items-start justify-between mb-4">
+                                  <h4 className="text-lg font-semibold text-slate-900">
+                                    {module.title}
+                                  </h4>
+                                  <div className="flex items-center gap-3">
+                                    <Badge variant="outline" className="text-slate-600">
+                                      {module.format}
+                                    </Badge>
+                                    <Badge variant="secondary">
+                                      {module.duration}
+                                    </Badge>
+                                  </div>
+                                </div>
+                                
+                                <div className="grid md:grid-cols-2 gap-6">
+                                  <div>
+                                    <h5 className="font-medium text-slate-800 mb-2">Learning Objectives:</h5>
+                                    <ul className="space-y-1">
+                                      {module.objectives.map((objective, objIndex) => (
+                                        <li key={objIndex} className="flex items-start gap-2 text-slate-700 text-sm">
+                                          <i className="fas fa-arrow-right text-green-500 mt-1 text-xs"></i>
+                                          {objective}
+                                        </li>
+                                      ))}
+                                    </ul>
+                                  </div>
+                                  
+                                  <div>
+                                    <h5 className="font-medium text-slate-800 mb-2">Resources:</h5>
+                                    <ul className="space-y-1">
+                                      {module.resources.map((resource, resIndex) => (
+                                        <li key={resIndex} className="flex items-start gap-2 text-slate-700 text-sm">
+                                          <i className="fas fa-file-alt text-blue-500 mt-1 text-xs"></i>
+                                          {resource}
+                                        </li>
+                                      ))}
+                                    </ul>
+                                  </div>
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })()}
               </div>
+            )}
 
-              <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
-                <div className="flex items-center gap-3 mb-4">
-                  <div className="w-10 h-10 bg-orange-100 rounded-lg flex items-center justify-center">
-                    <i className="fas fa-comments text-orange-600"></i>
-                  </div>
-                  <h3 className="text-lg font-semibold text-slate-900">AI Assistant</h3>
+            {/* Success Metrics */}
+            {isSuccessMetricArray(playbook.successMetrics) && playbook.successMetrics.length > 0 && (
+              <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-8">
+                <h2 className="text-2xl font-semibold text-slate-900 mb-6">Success Metrics</h2>
+                <div className="grid md:grid-cols-2 gap-6">
+                  {playbook.successMetrics.map((metric, index) => (
+                    <div key={index} className="border border-slate-200 rounded-lg p-6">
+                      <div className="flex items-start justify-between mb-3">
+                        <h3 className="text-lg font-semibold text-slate-900" data-testid={`text-metric-${index}-name`}>
+                          {metric.name}
+                        </h3>
+                        <Badge 
+                          variant={metric.type === 'business' ? 'default' : metric.type === 'adoption' ? 'secondary' : 'outline'}
+                          className={
+                            metric.type === 'business' ? 'bg-green-100 text-green-800' :
+                            metric.type === 'adoption' ? 'bg-blue-100 text-blue-800' :
+                            'bg-purple-100 text-purple-800'
+                          }
+                        >
+                          {metric.type}
+                        </Badge>
+                      </div>
+                      
+                      <div className="space-y-3 text-sm">
+                        <div className="flex items-start gap-2">
+                          <i className="fas fa-target text-green-600 mt-1"></i>
+                          <div>
+                            <span className="font-medium text-slate-700">Target:</span>
+                            <p className="text-slate-600 mt-1">{metric.target}</p>
+                          </div>
+                        </div>
+                        
+                        <div className="flex items-start gap-2">
+                          <i className="fas fa-chart-bar text-blue-600 mt-1"></i>
+                          <div>
+                            <span className="font-medium text-slate-700">Measurement:</span>
+                            <p className="text-slate-600 mt-1">{metric.measurement}</p>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
                 </div>
-                <p className="text-slate-600">Chat with AI to refine your strategy</p>
-                <Button className="mt-3 bg-orange-600 hover:bg-orange-700 text-white" size="sm" data-testid="button-chat">
-                  <i className="fas fa-comments mr-2"></i>
-                  Start Chat
-                </Button>
               </div>
+            )}
+
+            {/* AI Assistant */}
+            <div className="bg-gradient-to-br from-orange-50 to-red-50 rounded-xl shadow-sm border border-orange-200 p-8">
+              <div className="flex items-start justify-between mb-4">
+                <div>
+                  <h2 className="text-2xl font-semibold text-slate-900 mb-2">AI Strategy Assistant</h2>
+                  <p className="text-slate-600">Have questions about your playbook? Chat with our AI assistant to refine your strategy, get implementation tips, or explore alternative approaches.</p>
+                </div>
+                <div className="w-16 h-16 bg-orange-100 rounded-full flex items-center justify-center">
+                  <i className="fas fa-robot text-orange-600 text-2xl"></i>
+                </div>
+              </div>
+              
+              <Button className="bg-orange-600 hover:bg-orange-700 text-white" data-testid="button-start-chat">
+                <i className="fas fa-comments mr-2"></i>
+                Start Conversation
+              </Button>
             </div>
 
-            <div className="text-center pt-6">
+            {/* Footer */}
+            <div className="text-center pt-8 border-t border-slate-200">
               <p className="text-sm text-slate-500">
                 Created {playbook.createdAt ? new Date(playbook.createdAt).toLocaleDateString() : 'Unknown'} • 
                 Last updated {playbook.updatedAt ? new Date(playbook.updatedAt).toLocaleDateString() : 'Unknown'}

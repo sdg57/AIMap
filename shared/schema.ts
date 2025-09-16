@@ -184,3 +184,49 @@ export type SuccessMetric = z.infer<typeof successMetricSchema>;
 export type Phase = z.infer<typeof phaseSchema>;
 export type ProductProfile = z.infer<typeof productProfileSchema>;
 export type Audience = z.infer<typeof audienceSchema>;
+
+// Type guard functions for safely casting JSONB unknown types
+export function isPhaseArray(value: unknown): value is Phase[] {
+  if (!Array.isArray(value)) return false;
+  return value.every(item => {
+    try {
+      phaseSchema.parse(item);
+      return true;
+    } catch {
+      return false;
+    }
+  });
+}
+
+export function isActionItemArray(value: unknown): value is ActionItem[] {
+  if (!Array.isArray(value)) return false;
+  return value.every(item => {
+    try {
+      actionItemSchema.parse(item);
+      return true;
+    } catch {
+      return false;
+    }
+  });
+}
+
+export function isTrainingPlan(value: unknown): value is TrainingPlan {
+  try {
+    trainingPlanSchema.parse(value);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function isSuccessMetricArray(value: unknown): value is SuccessMetric[] {
+  if (!Array.isArray(value)) return false;
+  return value.every(item => {
+    try {
+      successMetricSchema.parse(item);
+      return true;
+    } catch {
+      return false;
+    }
+  });
+}
