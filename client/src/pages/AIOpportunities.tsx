@@ -6,6 +6,7 @@ import { TopOpportunities } from "@/components/TopOpportunities";
 import { EvidenceCitations } from "@/components/EvidenceCitations";
 import { PilotRecommendation } from "@/components/PilotRecommendation";
 import { useQuery } from "@tanstack/react-query";
+import { Button } from "@/components/ui/button";
 import type { Analysis } from "@/types/analysis";
 import { Link } from "wouter";
 
@@ -44,6 +45,20 @@ export default function AIOpportunities() {
       </header>
 
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        {/* Back Button */}
+        <div className="mb-6">
+          <Link href="/">
+            <Button 
+              variant="outline" 
+              className="flex items-center gap-2 hover:bg-slate-50"
+              data-testid="button-back-home"
+            >
+              <i className="fas fa-arrow-left text-sm"></i>
+              Back to Home
+            </Button>
+          </Link>
+        </div>
+
         <CompanyInput 
           onAnalysisStart={setCurrentAnalysisId}
           isLoading={isLoading}
